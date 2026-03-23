@@ -15,6 +15,7 @@ APP_PATH="${ROOT_DIR}/release/macos/${TARGET_ARCH}/dist/${APP_NAME}.app"
 PKG_ROOT="${ROOT_DIR}/release/macos/${TARGET_ARCH}/pkgroot"
 PKG_SCRIPTS="${ROOT_DIR}/packaging/macos/scripts"
 PKG_PATH="${ROOT_DIR}/release/macos/${APP_NAME}-macOS-${TARGET_ARCH}.pkg"
+PKG_VERSION="${PKG_VERSION:-2026.03.23}"
 
 if [[ ! -d "$APP_PATH" ]]; then
   "$ROOT_DIR/build_macos_app.sh"
@@ -33,7 +34,7 @@ chmod +x "$PKG_SCRIPTS/preinstall" "$PKG_SCRIPTS/postinstall"
 pkgbuild \
   --root "$PKG_ROOT" \
   --identifier "com.hw.tem8practice" \
-  --version "2026.03.07" \
+  --version "$PKG_VERSION" \
   --install-location "/" \
   --scripts "$PKG_SCRIPTS" \
   "$PKG_PATH"

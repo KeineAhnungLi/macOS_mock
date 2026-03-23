@@ -1,5 +1,5 @@
 #define AppName "TEM8 Practice"
-#define AppVersion "2026.03.07"
+#define AppVersion "2026.03.23"
 #define AppPublisher "HW"
 #define AppExeName "TEM8Practice.exe"
 
@@ -26,7 +26,7 @@ UninstallDisplayIcon={app}\{#AppExeName}
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加任务:"
+Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional tasks:"
 
 [Files]
 Source: "dist\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
@@ -44,4 +44,82 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#AppExeName}"; Description: "启动 {#AppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExeName}"; Description: "Launch {#AppName}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+var
+  UpgradeBackupDir: string;
+
+function BuildPath(const BasePath, ChildPath: string): string;
+begin
+  Result := AddBackslash(BasePath) + ChildPath;
+end;
+
+procedure BackupMutableFile(const SourcePath, RelativeTargetPath: string);
+var
+  TargetPath: string;
+begin
+  if not FileExists(SourcePath) then
+    exit;
+
+  TargetPath := BuildPath(UpgradeBackupDir, RelativeTargetPath);
+  ForceDirectories(ExtractFileDir(TargetPath));
+  if not CopyFile(SourcePath, TargetPath, False) then
+    RaiseException('Failed to back up file: ' + SourcePath);
+end;
+
+procedure RestoreMutableFile(const RelativeSourcePath, TargetPath: string);
+var
+  SourcePath: string;
+begin
+  SourcePath := BuildPath(UpgradeBackupDir, RelativeSourcePath);
+  if not FileExists(SourcePath) then
+    exit;
+
+  ForceDirectories(ExtractFileDir(TargetPath));
+  if not CopyFile(SourcePath, TargetPath, False) then
+    RaiseException('Failed to restore file: ' + TargetPath);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ExistingDir: string;
+  ExistingExe: string;
+begin
+  Result := '';
+  UpgradeBackupDir := '';
+  ExistingDir := WizardDirValue();
+  ExistingExe := BuildPath(ExistingDir, '{#AppExeName}');
+
+  if not DirExists(ExistingDir) and not FileExists(ExistingExe) then
+    exit;
+
+  UpgradeBackupDir := ExpandConstant('{tmp}\TEM8PracticeUpgradeBackup');
+  DelTree(UpgradeBackupDir, True, True, True);
+  ForceDirectories(UpgradeBackupDir);
+
+  try
+    BackupMutableFile(BuildPath(ExistingDir, 'data\user_progress.json'), 'data\user_progress.json');
+    BackupMutableFile(BuildPath(ExistingDir, 'data\ai_review.json'), 'data\ai_review.json');
+  except
+    Result := GetExceptionMessage();
+    exit;
+  end;
+
+  if not DelTree(ExistingDir, True, True, True) then
+    Result := 'Unable to remove the existing TEM8 Practice installation. Please close TEM8 Practice and try again.';
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep <> ssPostInstall) or (UpgradeBackupDir = '') then
+    exit;
+
+  try
+    RestoreMutableFile('data\user_progress.json', ExpandConstant('{app}\data\user_progress.json'));
+    RestoreMutableFile('data\ai_review.json', ExpandConstant('{app}\data\ai_review.json'));
+    DelTree(UpgradeBackupDir, True, True, True);
+  except
+    MsgBox(GetExceptionMessage(), mbError, MB_OK);
+  end;
+end;
