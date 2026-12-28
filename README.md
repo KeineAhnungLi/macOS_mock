@@ -4,6 +4,7 @@
 
 - [教纲](SYLLABUS.md)
 - [学习进度](PROGRESS.md)
+- [论文精读进度](papers/LEARNING_PROGRESS.md)
 - [每日记录](DAILY_LOG.md)
 - [教学管理约定](PROJECT_POLICY.md)
 - [每课记录模板](templates/lesson.md)
